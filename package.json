@@ -1,0 +1,14 @@
+{
+  "name": "successfactors-event-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SAP Fiori-inspired SuccessFactors event integration demonstration",
+  "scripts": {
+    "dev": "node server.cjs",
+    "start": "node server.cjs",
+    "test": "node tests/smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
+}

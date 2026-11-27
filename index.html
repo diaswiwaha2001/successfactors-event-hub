@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0070f2">
+  <meta name="description" content="SuccessFactors Event Hub — an interactive SAP Fiori-inspired event integration demonstration.">
+  <title>SuccessFactors Event Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="shell-header">
+    <div class="shell-brand">
+      <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false"></button>
+      <a href="#dashboard" class="sap-logo" aria-label="SAP Event Hub home">SAP</a>
+      <span class="brand-divider"></span>
+      <span class="shell-title">SuccessFactors <strong>Event Hub</strong></span>
+    </div>
+    <div class="shell-tools">
+      <span class="tenant-label">ACME Corporation <span class="tenant-chip">DEMO</span></span>
+      <button class="icon-button" id="global-search" aria-label="Search events and employees"></button>
+      <button class="icon-button notification-button" id="notifications" aria-label="Notifications"><span class="notification-dot"></span></button>
+      <span class="tool-divider"></span>
+      <button class="user-button" id="user-menu-button" aria-label="Open user menu" aria-expanded="false"><span class="avatar user-avatar">JD</span><span class="user-name">Jamie Davis</span><span id="user-chevron"></span></button>
+    </div>
+  </header>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="#dashboard" data-page="dashboard" class="nav-item active"><span data-icon="dashboard"></span><span>Dashboard</span></a>
+        <a href="#events" data-page="events" class="nav-item"><span data-icon="activity"></span><span>Event Monitoring</span><span class="nav-count" id="nav-event-count">200</span></a>
+        <a href="#employees" data-page="employees" class="nav-item"><span data-icon="users"></span><span>Employee Extension</span></a>
+        <a href="#integration" data-page="integration" class="nav-item"><span data-icon="plug"></span><span>Integration Console</span></a>
+        <a href="#architecture" data-page="architecture" class="nav-item"><span data-icon="workflow"></span><span>Architecture</span></a>
+      </nav>
+      <div class="sidebar-rule"></div>
+      <div class="workspace-label">RESOURCES</div>
+      <nav class="primary-nav" aria-label="Resources">
+        <a href="#overview" data-page="overview" class="nav-item"><span data-icon="compass"></span><span>Getting Started</span><span class="tiny-new">NEW</span></a>
+        <button class="nav-item" id="documentation"><span data-icon="book"></span><span>Documentation</span><span class="nav-trailing" data-icon="external"></span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="environment-card"><div class="environment-title"><span class="status-dot"></span> Demo environment <span data-icon="chevronDown"></span></div><div class="environment-detail">SAP BTP · EU10 (Frankfurt)</div><div class="environment-caption">Simulated services · All systems healthy</div></div>
+        <button id="help-button" class="nav-item help-button"><span data-icon="help"></span><span>Help & support</span></button>
+        <div class="sidebar-footnote">Powered by SAP BTP <span>↗</span></div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <main id="main-content" tabindex="-1"></main>
+  </div>
+  <div id="popover-root"></div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
