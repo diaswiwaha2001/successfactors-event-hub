@@ -83,7 +83,7 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
   }
 
   render = function renderPrivateLive() {
-    const views={dashboard:liveDashboard,events:liveEvents,employees:liveEmployees,integration:liveIntegration,architecture:renderArchitecture,overview:liveOverview};
+    const views={dashboard:liveDashboard,events:liveEvents,employees:liveEmployees,integration:liveIntegration,architecture:renderArchitecture,overview:liveOverview,'how-it-works':()=>renderHowItWorks({live:true,ready:live.phase==='ready',employeeCount:employees.length,online})};
     main.innerHTML=views[state.page]();
     if(state.page==='architecture') main.insertAdjacentHTML('afterbegin','<div class="notice">'+icon('info')+'<span>Reference architecture only. The current live connection uses Python and direct OAuth/OData—not SAP BTP. No live event subscription or MDF update is configured.</span></div>');
     document.querySelectorAll('[data-page]').forEach(link=>{const active=link.dataset.page===state.page;link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
@@ -99,7 +99,7 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
     $('.environment-detail').textContent='Python · OAuth2 · Read only';
     $('.environment-caption').textContent=live.phase==='ready'?`${employees.length} real profiles · No employee writes`:live.phase==='error'?'Synchronization needs attention':'Synchronizing employee profiles…';
     $('.sidebar-footnote').textContent='Python + SAP SuccessFactors';
-    document.title=`${state.page==='employees'?'Employee Extension':state.page==='integration'?'Integration Console':state.page==='events'?'Event Monitoring':'Event Hub'} · Live SuccessFactors`;
+    document.title=`${state.page==='how-it-works'?'How It Works · FLL Briefing':state.page==='employees'?'Employee Extension':state.page==='integration'?'Integration Console':state.page==='events'?'Event Monitoring':'Event Hub'} · Live SuccessFactors`;
   };
 
   universalSearch = function searchPrivateEmployees(query) {
