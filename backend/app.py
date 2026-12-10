@@ -13,12 +13,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from backend.sf_client import IntegrationError, SuccessFactorsClient, read_config
 from backend.online_auth import OnlineSettings, authorize_online, install_online
+from backend.codespace_preview import CodespaceSettings, authorize_codespace
 
 ROOT = Path(__file__).resolve().parent.parent
 MODE = os.environ.get("EVENT_HUB_MODE", "local")
-if MODE not in {"local", "production"}:
-    raise RuntimeError("EVENT_HUB_MODE must be local or production.")
+if MODE not in {"local", "production", "codespaces"}:
+    raise RuntimeError("EVENT_HUB_MODE must be local, production, or codespaces.")
 ONLINE = OnlineSettings.from_env() if MODE == "production" else None
+CODESPACE = CodespaceSettings.from_env() if MODE == "codespaces" else None
 COOKIE = "event_hub_private_session"
 SESSION = secrets.token_urlsafe(32)
 client = None
@@ -72,6 +74,8 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 async def private_preview_guard(request: Request, call_next):
     if ONLINE:
         return await authorize_online(request, call_next, ONLINE)
+    if CODESPACE:
+        return await authorize_codespace(request, call_next, CODESPACE, COOKIE, SESSION)
     # Reject DNS rebinding, cross-site browser requests, and remote network clients.
     if request.url.hostname not in {"localhost", "127.0.0.1"}:
         return JSONResponse({"error": "This preview accepts loopback hosts only."}, status_code=403)
@@ -97,13 +101,13 @@ async def private_preview_guard(request: Request, call_next):
 async def homepage():
     response = FileResponse(ROOT / "index.html", media_type="text/html")
     if not ONLINE:
-        response.set_cookie(COOKIE, SESSION, httponly=True, samesite="strict", secure=False, max_age=3600)
+        response.set_cookie(COOKIE, SESSION, httponly=True, samesite="lax" if CODESPACE else "strict", secure=bool(CODESPACE), max_age=3600)
     return response
 
 
 @app.get("/runtime-config.js")
 async def runtime():
-    hosting = "production" if ONLINE else "local"
+    hosting = "production" if ONLINE else "codespaces" if CODESPACE else "local"
     return Response("window.EVENT_HUB_RUNTIME = Object.freeze({ mode: 'live', readOnly: true, hosting: '" + hosting + "' });", media_type="text/javascript")
 
 
@@ -116,7 +120,7 @@ async def connection(request: Request):
     except IntegrationError:
         metadata = {"companyId": "Not configured", "apiBaseUrl": "Not configured", "apiUser": "Not configured"}
     return {**metadata, **state, "mode": "live", "readOnly": True, "tokenValid": bool(client and client.token and time.monotonic() < client.token_expiry),
-            "eventSubscription": "Not configured", "mdfWriteback": "Disabled", "hosting": "GitHub-authenticated HTTPS workspace" if ONLINE else "Private loopback-only Python preview",
+            "eventSubscription": "Not configured", "mdfWriteback": "Disabled", "hosting": "GitHub-authenticated HTTPS workspace" if ONLINE else "Private GitHub Codespaces preview (owner-only port)" if CODESPACE else "Private loopback-only Python preview",
             "viewer": request.session.get("identity") if ONLINE else None}
 
 
@@ -164,6 +168,6 @@ async def asset_file(asset: str):
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT" if ONLINE else "SF_PREVIEW_PORT", "8000"))
-    print("SuccessFactors Event Hub · GitHub-authenticated online mode" if ONLINE else f"Private SuccessFactors Event Hub → http://localhost:{port}")
+    print("SuccessFactors Event Hub · GitHub-authenticated online mode" if ONLINE else f"Private Codespaces preview → {CODESPACE.origin}" if CODESPACE else f"Private SuccessFactors Event Hub → http://localhost:{port}")
     print("Read-only OData · No employee data or tokens are logged or written to disk.")
-    uvicorn.run(app, host="0.0.0.0" if ONLINE else "127.0.0.1", port=port, access_log=False, log_level="warning")
+    uvicorn.run(app, host="0.0.0.0" if ONLINE or CODESPACE else "127.0.0.1", port=port, access_log=False, log_level="warning")
