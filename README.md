@@ -51,6 +51,8 @@ The app is a static site and can be published directly from the repository's **m
 
 ## Secure online live deployment
 
+For the selected temporary, private GitHub preview, see [`CODESPACES.md`](CODESPACES.md). Keep port 8000 PRIVATE and use only the account's included free allowance. This avoids Render's card-verification requirement.
+
 See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the Render Free Docker deployment. The online app requires GitHub OAuth, PKCE, and an explicit immutable account-ID allowlist. Only approved accounts can access live employee data. Credentials belong in protected Render environment settings, never GitHub source. `render.yaml` contains no secrets and `Dockerfile` excludes local signing keys.
 
 The live application is served by the authenticated Python host. The public GitHub Pages site remains a separate mock demo; it does not receive employee exports or SAP credentials.
