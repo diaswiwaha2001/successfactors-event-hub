@@ -10,6 +10,7 @@
 !runtime-config.js
 !how-it-works.js
 !briefing.html
+!briefing.pdf
 backend/.secrets/
 **/*.pem
 **/*.key
