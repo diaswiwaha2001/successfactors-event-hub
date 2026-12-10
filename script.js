@@ -50,8 +50,8 @@ const relativeTime = date => {const minutes=Math.max(0,Math.floor((Date.now()-ne
 const timeLabel = date => new Date(date).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const dateLabel = date => new Date(date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
 const dateTime = date => `${dateLabel(date)} · ${timeLabel(date)}`;
-const canWrite = () => state.role!=='Viewer';
-const canAdmin = () => state.role==='Administrator';
+const canWrite = () => window.EVENT_HUB_RUNTIME?.mode!=='live' && state.role!=='Viewer';
+const canAdmin = () => window.EVENT_HUB_RUNTIME?.mode!=='live' && state.role==='Administrator';
 function badge(status){const cls=status.toLowerCase();const symbol=status==='Processed'||status==='Connected'||status==='Healthy'||status==='Synced'?'check':status==='Failed'?'close':status==='Processing'?'refresh':'clock';return `<span class="status-badge ${cls}">${icon(symbol)}${esc(status)}</span>`;}
 function typeLabel(type){const i=eventTypes.indexOf(type);return `<span class="event-type"><span class="event-type-icon ${typeClasses[i]}">${icon(typeIcons[i])}</span><span>${esc(type)}</span></span>`;}
 function avatar(employee){const color=employees.indexOf(employee)%4;const colors=['#eaf0fc;color:#6c80b2','#f4ebfa;color:#a081b5','#eaf5f1;color:#7b9d8d','#fcf0e6;color:#b49b79'];return `<span class="avatar" style="background:${colors[color]}">${employee.initials}</span>`;}
@@ -210,4 +210,4 @@ $('#global-search').addEventListener('click',searchModal);
 $('#documentation').addEventListener('click',docsModal);
 $('#help-button').addEventListener('click',()=>openModal('How can we help?','Your guide to exploring SuccessFactors Event Hub.',`<div class="docs-content"><p>This customer-ready demo lets you explore the complete event-driven integration journey without connecting to live employee data.</p><h3>Try these next</h3><ul><li>Simulate an employee transfer and watch it process.</li><li>Inspect a failed event and retry the demo workflow.</li><li>Open an employee extension and edit custom business fields.</li><li>Use the user menu to preview Administrator, Operator, and Viewer access.</li></ul><div class="help-contact">${icon('book')}<div><h3>Need the implementation details?</h3><p>Read the quick-start documentation and reference architecture.</p></div></div></div>`,`<button class="btn" data-action="close-overlay">Close</button><button class="btn btn-primary" data-action="docs">Open Documentation</button>`));
 state.page=['dashboard','events','employees','integration','architecture','overview'].includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
-render();
+if(window.EVENT_HUB_RUNTIME?.mode!=='live') render();
