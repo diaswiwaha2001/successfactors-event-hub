@@ -8,6 +8,8 @@
 !script.js
 !live-ui.js
 !runtime-config.js
+!how-it-works.js
+!briefing.html
 backend/.secrets/
 **/*.pem
 **/*.key
