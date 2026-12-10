@@ -159,7 +159,7 @@ if ONLINE:
 
 @app.get("/{asset}")
 async def asset_file(asset: str):
-    assets = {"style.css": "text/css", "script.js": "text/javascript", "live-ui.js": "text/javascript", "how-it-works.js": "text/javascript", "briefing.html": "text/html"}
+    assets = {"style.css": "text/css", "script.js": "text/javascript", "live-ui.js": "text/javascript", "how-it-works.js": "text/javascript", "briefing.html": "text/html", "briefing.pdf": "application/pdf"}
     if asset not in assets:
         return JSONResponse({"error": "Not found"}, status_code=404)
     return FileResponse(ROOT / asset, media_type=assets[asset])
