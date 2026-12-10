@@ -1,6 +1,9 @@
 # SuccessFactors Event Hub
 
-A responsive, high-fidelity SAP Horizon / Fiori-inspired **interactive demonstration**, with 50 fictional employees and 200 deterministic sample events.
+A responsive SAP Horizon / Fiori-inspired application with two separate modes:
+
+- **Public demo:** 50 fictional employees, 200 sample events, and simulated integration workflows.
+- **Private live preview:** a loopback-only Python backend reads real SuccessFactors employee profiles through a dedicated OAuth2 SAML bearer client. Real data is never bundled into GitHub Pages.
 
 ## Open the application
 
@@ -12,9 +15,45 @@ npm run dev
 
 Visit **http://localhost:3000**. Use `PORT=8080 npm run dev` for another port.
 
+## Private live SuccessFactors connection
+
+If the local OAuth configuration is already complete:
+
+```sh
+npm run live
+```
+
+Open **http://localhost:8000** directly in the browser address bar. The server reads all API-visible active and inactive `User` profile records, paginates them, verifies the final count, and holds the snapshot only in memory. Use **Sync Employees** for a fresh read; each manual sync renews the OAuth token. Events and MDF writeback are intentionally not configured in live mode, and no employee write endpoint exists.
+
+### First-time setup
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python backend/setup_oauth.py \
+  --company YOUR_COMPANY_ID \
+  --base-url https://YOUR_SAP_API_SERVER \
+  --user YOUR_API_USER_ID
+```
+
+1. Use the tenant's **API server**, not its UI login hostname. Consult SAP's API-server mapping for your tenant/data center.
+2. Register a dedicated OAuth client in SuccessFactors. Supply an application origin, bind the client to the intended API user, and upload the generated **public certificate only**. The certificate field expects the Base64 certificate body without PEM headers.
+3. Add the registered client ID to the generated local `backend/.secrets/sf-config.json`. The private key stays in `backend/.secrets/private-key.pem`.
+4. Run `npm run live` and open the local preview directly.
+
+`.venv/`, `backend/.secrets/`, private keys, and local environment files are ignored. Never upload them to GitHub. No administrator password is stored. For production, use a dedicated read-only API user and replace this loopback preview with an authenticated HTTPS deployment and protected secret storage.
+
+The private server rejects cross-origin data access, arbitrary file reads, and employee writes. **Do not expose it using a public tunnel.** GitHub Pages remains the fictional-data demo unless a separately secured backend and real user authentication are deployed.
+
 ## GitHub Pages
 
 The app is a static site and can be published directly from the repository's **main** branch, **/ (root)** folder in **Settings → Pages**. No build step is needed. `.nojekyll` disables Jekyll processing.
+
+## Secure online live deployment
+
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the Render Free Docker deployment. The online app requires GitHub OAuth, PKCE, and an explicit immutable account-ID allowlist. Only approved accounts can access live employee data. Credentials belong in protected Render environment settings, never GitHub source. `render.yaml` contains no secrets and `Dockerfile` excludes local signing keys.
+
+The live application is served by the authenticated Python host. The public GitHub Pages site remains a separate mock demo; it does not receive employee exports or SAP credentials.
 
 ## Screens
 
@@ -42,11 +81,11 @@ The Fiori-inspired shell includes search, notifications, a user menu, and demo A
 
 ## Technical scope
 
-**Implemented:** HTML, CSS, inline SVG charts/icons, JavaScript, in-memory demo data, and an optional Node.js static preview server. Changes persist only until the page reloads. Google Fonts are optional; local system-font fallbacks are included.
+**Implemented:** HTML, CSS, inline SVG charts/icons, JavaScript, an optional Node.js static demo server, and a private Python/FastAPI backend with signed SAML assertions, server-side OAuth tokens, paginated OData employee reads, and in-memory live snapshots. Google Fonts are optional; local system-font fallbacks are included.
 
-**Illustrated production architecture, not implemented:** SAPUI5 / Fiori Elements with SAP Horizon, Node.js / SAP CAP on SAP BTP, Intelligent Services event subscriptions, SAP Event Mesh, Destination service, OAuth2 SAML bearer authentication, SuccessFactors OData v2, MDF upserts, and XSUAA role collections.
+**Illustrated production architecture, not implemented:** SAPUI5 / Fiori Elements, SAP CAP on SAP BTP, Intelligent Services event subscriptions, SAP Event Mesh, BTP Destination service, MDF upserts, and XSUAA role collections. Live mode currently uses direct Python OAuth/OData reads without SAP BTP.
 
-No SAP systems are contacted, no real credentials are stored, and all API responses are simulated. Demo role restrictions are client-side UI behavior, not a security boundary. A production deployment must enforce authorization server-side, validate payloads, manage secrets securely, implement retry/idempotency policies, and verify event availability in the target SuccessFactors tenant.
+The **public demo** makes no SAP API calls and uses simulated responses. The **private live preview** contacts the configured SAP tenant and reads only the selected core profile fields; payroll, bank, national-ID, and medical fields are not requested. Keys are protected locally, and tokens and employee data are not logged or written to disk. Demo role restrictions are not production authorization.
 
 ## Browser tests
 
@@ -65,3 +104,12 @@ APP_URL=http://localhost:3000 BROWSER_CHANNEL=msedge npm test
 ```
 
 Using the HTTP preview avoids browser-specific restrictions on local `file:` pages.
+
+For credential-free Python unit tests and read-only live Edge tests:
+
+```sh
+.venv/bin/python -m unittest tests.test_backend -v
+BROWSER_CHANNEL=msedge npm run test:live
+```
+
+Live tests refresh the employee snapshot, verify the count and UI, and check private-key access, cross-origin restrictions, and rejection of employee writes. They do not save employee payloads or screenshots. Run `test:live` only against the private Python preview, not the public mock demo.
