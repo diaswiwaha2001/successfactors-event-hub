@@ -1,5 +1,7 @@
 # Secure Render deployment
 
+**Render is blocked by mandatory card verification.** The approved alternative is a private GitHub Codespaces preview; see [`CODESPACES.md`](CODESPACES.md). No card was added and no paid Render service was activated.
+
 The live app and API share one HTTPS origin. GitHub Pages stays mock-only. Online mode requires GitHub OAuth and an explicit account-ID allowlist; missing security configuration prevents startup.
 
 ## Render
