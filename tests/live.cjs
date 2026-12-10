@@ -49,7 +49,7 @@ const url = process.env.APP_URL || 'http://localhost:8000/';
     assert.equal(await page.locator('[data-subscription]').count(),0,'No simulated live subscription controls');
     for(const width of [1440,1024,768,390]){
       await page.setViewportSize({width,height:1000});
-      for(const route of ['dashboard','events','employees','integration','architecture','overview']){
+      for(const route of ['dashboard','events','employees','integration','architecture','overview','how-it-works']){
         await page.goto(url+'#'+route);
         await page.waitForFunction(()=>document.querySelector('main')?.dataset.mode==='live');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}px ${route}: responsive page without global overflow`);
@@ -79,7 +79,7 @@ const url = process.env.APP_URL || 'http://localhost:8000/';
     assert.deepEqual(fixtureErrors,[],'Loading-state regression has no JavaScript errors');
     await fixturePage.close();
     console.log(`PASS: ${snapshot.count} real API-visible employee profiles freshly re-synchronized and count-verified; selection, search, directory pagination, and read-only UI validated.`);
-    console.log('PASS: six screens at 1440/1024/768/390px; no mock employee events, no employee write endpoint, private-key access denied, and cross-origin data access denied.');
+    console.log('PASS: seven screens, including the FLL briefing, at 1440/1024/768/390px; no mock employee events, no employee write endpoint, private-key access denied, and cross-origin data access denied.');
     console.log('PASS: HTTP 202 employee-loading regression waits for a complete snapshot instead of displaying partial data.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
