@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!backend/
+!backend/*.py
+!backend/requirements.txt
+!index.html
+!style.css
+!script.js
+!live-ui.js
+!runtime-config.js
+backend/.secrets/
+**/*.pem
+**/*.key
+.venv/
+.git/
+node_modules/
