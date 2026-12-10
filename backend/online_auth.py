@@ -193,7 +193,7 @@ async def authorize_online(request, call_next, settings):
         return JSONResponse({"error": "Cross-origin access is disabled."}, status_code=403)
     if request.method not in {"GET", "HEAD", "OPTIONS"} and origin != settings.origin:
         return JSONResponse({"error": "Same-origin requests are required."}, status_code=403)
-    public = {"/healthz", "/auth/login", "/auth/github/callback", "/signed-out", "/style.css", "/script.js", "/live-ui.js", "/runtime-config.js", "/how-it-works.js", "/briefing.html"}
+    public = {"/healthz", "/auth/login", "/auth/github/callback", "/signed-out", "/style.css", "/script.js", "/live-ui.js", "/runtime-config.js", "/how-it-works.js", "/briefing.html", "/briefing.pdf"}
     identity = request.session.get("identity")
     if path not in public and not github_allowed(identity, settings):
         if path.startswith("/api/") or request.method not in {"GET", "HEAD"}:
