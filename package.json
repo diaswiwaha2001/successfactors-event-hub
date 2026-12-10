@@ -10,6 +10,7 @@
     "live": ".venv/bin/python -m backend.app",
     "test:live": "node tests/live.cjs",
     "build:briefing": "node scripts/build-briefing.cjs",
+    "build:pdf": "node scripts/build-pdf.cjs",
     "test:briefing": "node tests/briefing.cjs"
   },
   "devDependencies": {
