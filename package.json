@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "node server.cjs",
     "start": "node server.cjs",
-    "test": "node tests/smoke.cjs"
+    "test": "node tests/smoke.cjs",
+    "live": ".venv/bin/python -m backend.app",
+    "test:live": "node tests/live.cjs"
   },
   "devDependencies": {
     "playwright": "^1.58.0"
