@@ -1,6 +1,7 @@
 /* Private live mode: data is fetched from the same-origin Python backend, never bundled in GitHub. */
 if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
   const online = window.EVENT_HUB_RUNTIME.hosting === 'production';
+  const codespaces = window.EVENT_HUB_RUNTIME.hosting === 'codespaces';
   const live = { connection: null, phase: 'loading', error: '', directorySearch: '', directoryPage: 1, poll: null, loadGeneration: 0 };
   events.splice(0);
   employees.splice(0);
@@ -109,7 +110,8 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
   };
 
   function liveHelp() {
-    openModal('Private Live Connection','Python + OAuth2 SAML bearer + SuccessFactors OData.',`<div class="docs-content"><p>All API-visible active and inactive employee profiles are fetched in pages, with a final count check. Search the employee directory or use the profile selector to inspect any record.</p><h3>Read-only boundaries</h3><p>There is no employee update endpoint, no live MDF writeback, and no event subscription. Payroll, bank, national-ID, and medical fields are not requested.</p><h3>Credential & data handling</h3><p>The signing key stays in an ignored local directory. Bearer tokens and employee snapshots remain in memory. No private employee data is included in GitHub Pages, logs, or saved source files.</p><h3>Hosting</h3><p>This server is loopback-only and rejects cross-origin access. Do not expose it with a tunnel. Public hosting requires authenticated users, protected secrets, and an HTTPS backend.</p></div>`,`<button class="btn btn-primary" data-action="close-overlay">Close</button>`);
+    const hosting = online?'This HTTPS workspace is protected by GitHub sign-in and an explicit account allowlist.':codespaces?'This temporary preview is protected by a verified PRIVATE GitHub Codespaces forwarded port. Only the Codespace owner can access it. Never change its port visibility to Public.':'This server is loopback-only and rejects cross-origin access. Do not expose it with a tunnel. Public hosting requires authenticated users, protected secrets, and an HTTPS backend.';
+    openModal('Private Live Connection','Python + OAuth2 SAML bearer + SuccessFactors OData.',`<div class="docs-content"><p>All API-visible active and inactive employee profiles are fetched in pages, with a final count check. Search the employee directory or use the profile selector to inspect any record.</p><h3>Read-only boundaries</h3><p>There is no employee update endpoint, no live MDF writeback, and no event subscription. Payroll, bank, national-ID, and medical fields are not requested.</p><h3>Credential & data handling</h3><p>The signing key stays in protected backend storage. Bearer tokens and employee snapshots remain in memory. No private employee data is included in GitHub Pages, logs, or saved source files.</p><h3>Hosting</h3><p>${hosting}</p></div>`,`<button class="btn btn-primary" data-action="close-overlay">Close</button>`);
   }
 
   document.addEventListener('click',event=>{
