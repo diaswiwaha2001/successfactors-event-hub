@@ -5,6 +5,18 @@ A responsive SAP Horizon / Fiori-inspired application with two separate modes:
 - **Public demo:** 50 fictional employees, 200 sample events, and simulated integration workflows.
 - **Private live preview:** a loopback-only Python backend reads real SuccessFactors employee profiles through a dedicated OAuth2 SAML bearer client. Real data is never bundled into GitHub Pages.
 
+## Explain the demo to your FLL
+
+Open **How It Works** in the application sidebar, or open `briefing.html` directly. The briefing includes an executive overview, a three-minute demonstration script, an illustrative event flow, the as-built versus target architecture, and an honest delivery-status table. It clearly separates mock event/MDF behavior from the verified read-only employee connection.
+
+`briefing.html` is self-contained and can be shared offline. It contains no personal employee records or credentials. Use **Print / Save PDF** for a meeting handout, **Download HTML** to share the file, or **Copy talk track** for speaker notes.
+
+Regenerate after changing presentation content or styling:
+
+```sh
+npm run build:briefing
+```
+
 ## Open the application
 
 Open `index.html` directly, or use the dependency-free Node.js preview server:
@@ -51,11 +63,11 @@ The app is a static site and can be published directly from the repository's **m
 
 ## Secure online live deployment
 
-For the selected temporary, private GitHub preview, see [`CODESPACES.md`](CODESPACES.md). Keep port 8000 PRIVATE and use only the account's included free allowance. This avoids Render's card-verification requirement.
+The selected delivery is **GitHub Pages for the public mock and shareable briefing**, plus **the local Python server for real employee data**. No additional cloud host is required for this scope. Previous hosting attempts were stopped at billing or connectivity constraints; the real-data cloud workspace is not deployed.
 
 See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the Render Free Docker deployment. The online app requires GitHub OAuth, PKCE, and an explicit immutable account-ID allowlist. Only approved accounts can access live employee data. Credentials belong in protected Render environment settings, never GitHub source. `render.yaml` contains no secrets and `Dockerfile` excludes local signing keys.
 
-The live application is served by the authenticated Python host. The public GitHub Pages site remains a separate mock demo; it does not receive employee exports or SAP credentials.
+An authenticated Python host would be needed if real-data access is later required online. The public GitHub Pages site remains a separate mock demo; it does not receive employee exports or SAP credentials. The Codespaces and Render files are retained as future deployment references, not claims of completed live hosting.
 
 ## Screens
 
@@ -67,6 +79,7 @@ The live application is served by the authenticated Python host. The public GitH
 | Integration Console | Illustrative OAuth destination, event subscription switches, API health checks, and BTP service status |
 | Architecture | Six-stage integration illustration, user journey, and dashboard wireframes |
 | Getting Started | Landing page, capability cards, and guided demo entry points |
+| How It Works | FLL executive briefing, three-minute talk track, illustrative workflow, as-built/target architecture, print/PDF, and standalone HTML download |
 
 The Fiori-inspired shell includes search, notifications, a user menu, and demo Administrator / Integration Operator / Viewer roles. Desktop, tablet, and mobile layouts are supported.
 
