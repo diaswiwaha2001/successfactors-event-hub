@@ -17,8 +17,10 @@ Regenerate after changing presentation content or styling:
 
 ```sh
 npm run build:briefing
-npm run build:pdf
+npm run build:pdf -- --overwrite
 ```
+
+`--overwrite` replaces the generated PDF handout. Keep any annotated or user-edited PDF copies separately before rebuilding.
 
 ## Open the application
 
