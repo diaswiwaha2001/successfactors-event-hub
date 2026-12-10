@@ -1,0 +1,15 @@
+{
+  "name": "SuccessFactors Event Hub — Private Preview",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.13-bookworm",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "SuccessFactors Event Hub — PRIVATE ONLY",
+      "onAutoForward": "notify",
+      "protocol": "http"
+    }
+  },
+  "postCreateCommand": "python -m venv .venv && .venv/bin/python -m pip install -r backend/requirements.txt",
+  "remoteEnv": {"EVENT_HUB_MODE": "codespaces"},
+  "customizations": {"vscode": {"settings": {"files.exclude": {"**/.secrets": false}}}}
+}
