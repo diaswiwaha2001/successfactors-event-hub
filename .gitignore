@@ -5,3 +5,9 @@ test-results/
 *.log
 .env
 .env.*
+.venv/
+__pycache__/
+*.pyc
+backend/.secrets/
+*.pem
+*.key
