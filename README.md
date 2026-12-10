@@ -11,10 +11,13 @@ Open **How It Works** in the application sidebar, or open `briefing.html` direct
 
 `briefing.html` is self-contained and can be shared offline. It contains no personal employee records or credentials. Use **Print / Save PDF** for a meeting handout, **Download HTML** to share the file, or **Copy talk track** for speaker notes.
 
+`briefing.pdf` is a static handout for an approved PDF viewer when corporate policy blocks HTML/JavaScript or external sites. It contains the same presentation-safe content and makes no network requests. Do not disable security controls to access either format.
+
 Regenerate after changing presentation content or styling:
 
 ```sh
 npm run build:briefing
+npm run build:pdf
 ```
 
 ## Open the application
