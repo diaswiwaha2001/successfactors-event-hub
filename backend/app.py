@@ -84,7 +84,15 @@ async def private_preview_guard(request: Request, call_next):
     origin = request.headers.get("origin")
     if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
         return JSONResponse({"error": "Cross-origin access is disabled."}, status_code=403)
-    if request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}:
+    # A normal top-level link may open the local app. It does not grant the
+    # referring website API access: frames/fetches remain denied, the session
+    # cookie is HttpOnly/SameSite=Strict, and the UI cannot be framed.
+    homepage_navigation = (
+        request.url.path == "/" and request.method == "GET"
+        and request.headers.get("sec-fetch-mode") == "navigate"
+        and request.headers.get("sec-fetch-dest") == "document"
+    )
+    if request.headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not homepage_navigation:
         return JSONResponse({"error": "Open the private preview directly in the browser address bar."}, status_code=403)
     if request.url.path.startswith("/api/") and request.cookies.get(COOKIE) != SESSION:
         return JSONResponse({"error": "Open the private preview homepage first."}, status_code=401)
