@@ -11,7 +11,8 @@
     "test:live": "node tests/live.cjs",
     "build:briefing": "node scripts/build-briefing.cjs",
     "build:pdf": "node scripts/build-pdf.cjs",
-    "test:briefing": "node tests/briefing.cjs"
+    "test:briefing": "node tests/briefing.cjs",
+    "test:local-entry": "node tests/local-entry.cjs"
   },
   "devDependencies": {
     "playwright": "^1.58.0"
