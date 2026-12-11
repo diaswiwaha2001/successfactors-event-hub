@@ -42,6 +42,8 @@ npm run live
 
 Open **http://localhost:8000** directly in the browser address bar. The server reads all API-visible active and inactive `User` profile records, paginates them, verifies the final count, and holds the snapshot only in memory. Use **Sync Employees** for a fresh read; each manual sync renews the OAuth token. Events and MDF writeback are intentionally not configured in live mode, and no employee write endpoint exists.
 
+The public mock now includes **Open real SF data (Local)**. It opens this same private workspace in a separate window on the computer running the backend. Normal top-level homepage navigation is supported; cross-origin API reads, frames, and foreign writes remain denied. This is not remote cloud access and does not copy real employee data into GitHub Pages.
+
 ### First-time setup
 
 ```sh
