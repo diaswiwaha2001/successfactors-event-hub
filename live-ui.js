@@ -2,7 +2,7 @@
 if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
   const online = window.EVENT_HUB_RUNTIME.hosting === 'production';
   const codespaces = window.EVENT_HUB_RUNTIME.hosting === 'codespaces';
-  const live = { connection: null, phase: 'loading', error: '', directorySearch: '', directoryPage: 1, poll: null, loadGeneration: 0 };
+  const live = { connection: null, phase: 'loading', error: '', directorySearch: '', directoryPage: 1, poll: null, loadGeneration: 0, notifications: [], notificationCount: 0, receiver: null, notificationError: '', feed: null };
   events.splice(0);
   employees.splice(0);
   eventTypes.forEach(type => subscriptions[type] = false);
@@ -75,7 +75,8 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
   }
 
   function liveEvents() {
-    return `${breadcrumb('Event Monitoring')}${pageHeading('Event Monitoring','Real employee profiles are connected. Live event delivery is not configured.')}<div class="notice">${icon('info')}<span>No mock events are shown against real employees. Configure a SuccessFactors Intelligent Services subscription and an authenticated event receiver to enable this view.</span></div><section class="card"><div class="empty-state">${icon('bell')}<h3>No live event subscription</h3><p>Reading User profiles does not retrieve a history of transfers, promotions, or time-off events.</p><a href="#integration" class="btn">View Real Connection ${icon('arrowRight')}</a></div></section>${liveFootnote()}`;
+    const receiver=live.receiver||live.connection?.eventReceiver||{};
+    return `${breadcrumb('Event Monitoring')}${pageHeading('Event Monitoring','Real receiver prepared. SuccessFactors publisher connection still needs verification.',`<button class="btn" data-live-action="refresh-events">${icon('refresh')}Refresh Notifications</button>`)}<div class="notice">${icon('info')}<span>No simulated events are mixed into this view. An authenticated notification is not yet proof of a genuine SF business event: corroborate it with SF Event Monitoring. Employee and MDF writes remain disabled.</span></div><section class="card section-gap"><div class="card-header"><div><h2>Job Transfer Receiver</h2><p class="card-subtitle">Integration Center REST/JSON · Dedicated Basic auth · Private durable inbox</p></div><span class="tag">${receiver.configured?'Publisher verification pending':'Awaiting approved endpoint'}</span></div><div class="card-body form-grid">${[['Tenant event','Job Transfer — confirmed in Intelligent Services Center'],['Approved callback URL',receiver.callbackUrl||'Not provided'],['Authentication',receiver.authentication||'Prepared Basic adapter; gateway method must be confirmed'],['Publisher subscription','Not yet confirmed'],['Event data retention',receiver.retentionHours?`${receiver.retentionHours} hours in the private inbox`:'Private retention policy'],['Received business notifications',live.notificationCount]].map(([label,value])=>field(label,value)).join('')}</div></section><section class="card section-gap">${live.notifications.length?`<div class="card-header" style="padding-bottom:20px"><h2>Authenticated Notifications <span class="count-text">${live.notificationCount}</span></h2><span class="tag">Source corroboration required</span></div><div class="table-scroll"><table class="monitor-table"><thead><tr><th>Delivery ID</th><th>Event type</th><th>Employee ID</th><th>Received at</th><th>Status</th><th>Business origin</th><th aria-label="Actions"></th></tr></thead><tbody>${live.notifications.map(notification=>`<tr><td class="mono"><button class="row-link" data-notification="${esc(notification.deliveryId)}">${esc(notification.deliveryId.slice(0,15))}…</button></td><td>${esc(notification.eventType)}</td><td class="mono">${esc(notification.employeeId||'—')}</td><td class="time-cell">${esc(dateTime(notification.receivedAt))}</td><td><span class="status-badge processing">${icon('check')}Authenticated</span></td><td><span class="tag">Not yet corroborated</span></td><td><button class="icon-button" data-notification="${esc(notification.deliveryId)}" aria-label="View minimized notification">${icon('chevronRight')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty-state">${icon('bell')}<h3>${receiver.configured?'Waiting for authenticated notifications':'No live event subscription'}</h3><p>${receiver.configured?'The receiver is configured, but no business notification has arrived. Configure and verify the SF publisher before performing the approved test transfer.':'Provide the company-approved HTTPS receiver URL and authentication method. Localhost and GitHub Pages cannot receive SF server delivery.'}</p><a href="#integration" class="btn">View Real Connection ${icon('arrowRight')}</a></div>`}</section>${live.notificationError?`<div class="notice section-gap">${icon('info')}<span>${esc(live.notificationError)}</span></div>`:''}<section class="card section-gap"><div class="card-body"><h3>Controlled acceptance sequence</h3><ol class="brief-roadmap"><li><strong>Deploy the authenticated receiver on the approved HTTPS service.</strong><span>Keep its credentials and inbox outside public source.</span></li><li><strong>Add a separate Integration Center activity to Job Transfer.</strong><span>Preserve the tenant's existing Benefits subscriber.</span></li><li><strong>You perform the approved test-employee transfer.</strong><span>Only after sender/receiver configuration is ready.</span></li><li><strong>Corroborate SF publication, delivery, and the inbox record.</strong><span>Do not count connectivity tests or synthetic fixtures as real employee events.</span></li></ol></div></section>${liveFootnote()}`;
   }
 
   function liveOverview() {
@@ -87,7 +88,7 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
     main.innerHTML=views[state.page]();
     if(state.page==='architecture') main.insertAdjacentHTML('afterbegin','<div class="notice">'+icon('info')+'<span>Reference architecture only. The current live connection uses Python and direct OAuth/OData—not SAP BTP. No live event subscription or MDF update is configured.</span></div>');
     document.querySelectorAll('[data-page]').forEach(link=>{const active=link.dataset.page===state.page;link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
-    $('#nav-event-count').textContent='0';
+    $('#nav-event-count').textContent=String(live.notificationCount);
     main.dataset.mode='live';
     main.dataset.employeeCount=String(employees.length);
     main.dataset.syncState=live.phase;
@@ -133,7 +134,16 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
     }
     if(button.dataset.liveAction==='logout'&&online){
       event.preventDefault();event.stopImmediatePropagation();
+      live.feed?.close();live.feed=null;
       fetch('/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>window.location.assign('/signed-out'));
+    }
+    if(button.dataset.liveAction==='refresh-events'){
+      event.preventDefault();event.stopImmediatePropagation();loadNotifications(true);
+    }
+    if(button.dataset.notification){
+      event.preventDefault();event.stopImmediatePropagation();
+      const notification=live.notifications.find(item=>item.deliveryId===button.dataset.notification);
+      if(notification)openModal('Authenticated Notification','Minimized receiver data — business origin must be checked against the SF monitor.',`<div class="notice">${icon('info')}<span>The delivery ID is generated by Event Hub, not by SuccessFactors. No employee/MDF writeback has occurred.</span></div><pre class="payload">${esc(JSON.stringify(notification,null,2))}</pre>`,`<button class="btn btn-primary" data-action="close-overlay">Close</button>`);
     }
     if(button.dataset.livePage){
       event.preventDefault();event.stopImmediatePropagation();live.directoryPage=Number(button.dataset.livePage);updateDirectory();
@@ -144,6 +154,24 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
   },true);
   document.addEventListener('input',event=>{if(event.target.id==='live-directory-search'){live.directorySearch=event.target.value;live.directoryPage=1;updateDirectory();}});
   function updateDirectory(){const rows=directoryRows();$('#live-directory-rows').innerHTML=rows.body;$('#live-directory-pagination').innerHTML=rows.footer;}
+
+  async function loadNotifications(rerender=false){
+    try{
+      const response=await fetch('/api/event-notifications',{credentials:'same-origin',cache:'no-store'});
+      if(response.status===401&&online){live.feed?.close();live.feed=null;window.location.assign('/auth/login');return;}
+      if(!response.ok)throw new Error('The private notification inbox is unavailable.');
+      const data=await response.json();
+      if(!Array.isArray(data.notifications)||typeof data.count!=='number')throw new Error('Unexpected notification response.');
+      live.notifications=data.notifications;live.notificationCount=data.count;live.receiver=data.receiver;live.notificationError='';
+      $('#nav-event-count').textContent=String(data.count);
+      if(data.receiver?.configured&&!live.feed){
+        live.feed=new EventSource('/api/event-notifications/stream');
+        live.feed.addEventListener('notification',()=>loadNotifications(state.page==='events'));
+        live.feed.onerror=()=>{live.feed?.close();live.feed=null;live.notificationError='Live updates paused. Refresh notifications to reconnect.';if(state.page==='events')render();};
+      }
+    }catch(error){live.notificationError=error.message;}
+    if(rerender&&state.page==='events')render();
+  }
 
   async function startSync(){
     if(live.phase==='loading')return;
@@ -182,6 +210,7 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
       employees.splice(0);
       payload.employees.forEach(employee=>employees.push(employee));
       if(!employees.some(employee=>employee.id===state.employeeId))state.employeeId=employees.find(employee=>employee.id===live.connection.apiUser)?.id||employees[0]?.id||null;
+      await loadNotifications();
       render();
     } catch(error){if(generation!==live.loadGeneration)return;live.phase='error';live.error=error.message;render();}
   }
