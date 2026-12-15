@@ -35,7 +35,7 @@ class OnlineAuthTests(unittest.TestCase):
         async def health(): return {'status':'ok'}
         self.directory=tempfile.TemporaryDirectory()
         self.receiver_settings=ReceiverSettings(enabled=True,callback_url=self.settings.origin+'/webhooks/successfactors',company_id='FIXTURE',username='fixture-publisher',password='fixture-producer-password-'+'x'*32,database=Path(self.directory.name)/'inbox.sqlite3')
-        self.receiver=EventReceiver(settings_loader=lambda:self.receiver_settings)
+        self.receiver=EventReceiver(settings_loader=lambda:self.receiver_settings,reader_validator=lambda request:github_allowed(request.session.get('identity'),self.settings))
         app.include_router(self.receiver.router)
         self.store=install_online(app,self.settings)
         self.client=TestClient(app,base_url=self.settings.origin,follow_redirects=False)
