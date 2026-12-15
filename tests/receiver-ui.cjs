@@ -35,6 +35,13 @@ const notification={deliveryId:'EH-synthetic-fixture-0001',eventType:'Job Transf
     await empty.goto(base+'#events');
     await empty.getByRole('heading',{name:'No live event subscription'}).waitFor();
     assert.equal(await empty.locator('#nav-event-count').innerText(),'0');
+    const independent=await browser.newPage();
+    await independent.route('**/api/connection',route=>route.fulfill({status:200,json:{phase:'error',error:'Synthetic profile access unavailable',companyId:'FIXTURE',eventReceiver:receiver}}));
+    await independent.route('**/api/event-notifications',route=>route.fulfill({status:200,json:{receiver,notifications:[notification],count:1,readOnly:true}}));
+    await independent.route('**/api/event-notifications/stream',route=>route.fulfill({status:409,json:{error:'Synthetic fixture has no stream'}}));
+    await independent.goto(base+'#events');
+    await independent.getByRole('heading',{name:'Authenticated Notifications 1'}).waitFor();
+    assert.equal(await independent.locator('#nav-event-count').innerText(),'1','Notification monitoring does not require successful profile synchronization');
     assert.deepEqual(errors,[]);
     console.log('PASS: prepared receiver and empty-state UI, authenticated notification details, source-corroboration warnings, and 1440/1024/768/390px layouts. All notifications were isolated browser fixtures.');
   }finally{await browser.close();}
