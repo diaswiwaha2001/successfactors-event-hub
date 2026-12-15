@@ -5,7 +5,7 @@ A responsive SAP Horizon / Fiori-inspired application with two separate modes:
 - **Public demo:** 50 fictional employees, 200 sample events, and simulated integration workflows.
 - **Private live preview:** a loopback-only Python backend reads real SuccessFactors employee profiles through a dedicated OAuth2 SAML bearer client. Real data is never bundled into GitHub Pages.
 
-## Explain the demo to your FLL
+## Explain the demo
 
 Open **How It Works** in the application sidebar, or open `briefing.html` directly. The briefing includes an executive overview, a three-minute demonstration script, an illustrative event flow, the as-built versus target architecture, and an honest delivery-status table. It clearly separates mock event/MDF behavior from the verified read-only employee connection.
 
