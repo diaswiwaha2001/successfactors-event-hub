@@ -34,6 +34,14 @@ Visit **http://localhost:3000**. Use `PORT=8080 npm run dev` for another port.
 
 ## Private live SuccessFactors connection
 
+### Real event receiver: prepared, awaiting the approved endpoint
+
+See [`EVENT_RECEIVER.md`](EVENT_RECEIVER.md). The authenticated REST/JSON receiver, durable private inbox, and live notification view are implemented. They are disabled by default. The real tenant's **Job Transfer** event was confirmed, but no Event Hub subscription or genuine transfer delivery has been claimed yet.
+
+The remaining input is the **company-approved HTTPS callback URL, its authentication method, and access to configure/deploy the receiver and inspect delivery logs**. The user will perform the approved test transfer only after receiver/publisher verification. Existing SF Benefits flows and employee records remain unchanged.
+
+Notification metadata is stored only in the private, gitignored SQLite inbox with seven-day retention; employee-profile snapshots remain in memory. Unit fixtures never enter the live inbox. Transport authentication is shown separately from corroboration with the SF event monitor. Real employee/MDF writeback is still disabled.
+
 If the local OAuth configuration is already complete:
 
 ```sh
@@ -103,11 +111,11 @@ The Fiori-inspired shell includes search, notifications, a user menu, and demo A
 
 ## Technical scope
 
-**Implemented:** HTML, CSS, inline SVG charts/icons, JavaScript, an optional Node.js static demo server, and a private Python/FastAPI backend with signed SAML assertions, server-side OAuth tokens, paginated OData employee reads, and in-memory live snapshots. Google Fonts are optional; local system-font fallbacks are included.
+**Implemented:** HTML, CSS, inline SVG charts/icons, JavaScript, an optional Node.js static demo server, and a private Python/FastAPI backend with signed SAML assertions, server-side OAuth tokens, paginated OData employee reads, and in-memory live profile snapshots. An authenticated REST/JSON receiver, private durable notification inbox, and SSE update notices are prepared but require the approved endpoint and real SF publisher configuration. Google Fonts are optional; local system-font fallbacks are included.
 
 **Illustrated production architecture, not implemented:** SAPUI5 / Fiori Elements, SAP CAP on SAP BTP, Intelligent Services event subscriptions, SAP Event Mesh, BTP Destination service, MDF upserts, and XSUAA role collections. Live mode currently uses direct Python OAuth/OData reads without SAP BTP.
 
-The **public demo** makes no SAP API calls and uses simulated responses. The **private live preview** contacts the configured SAP tenant and reads only the selected core profile fields; payroll, bank, national-ID, and medical fields are not requested. Keys are protected locally, and tokens and employee data are not logged or written to disk. Demo role restrictions are not production authorization.
+The **public demo** makes no SAP API calls and uses simulated responses. The **private live preview** contacts the configured SAP tenant and reads only the selected core profile fields; payroll, bank, national-ID, and medical fields are not requested. Keys are protected locally; tokens and full employee-profile snapshots are not logged or written to disk. Minimized authenticated event metadata is retained only in the private, gitignored inbox. Demo role restrictions are not production authorization.
 
 ## Browser tests
 
