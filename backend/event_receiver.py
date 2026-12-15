@@ -218,7 +218,7 @@ class EventInbox:
 
 
 class EventReceiver:
-    def __init__(self, settings_loader=ReceiverSettings.load, reader_validator=lambda request: True):
+    def __init__(self, settings_loader=ReceiverSettings.load, reader_validator=lambda request: False):
         self.settings_loader = settings_loader
         self.reader_validator = reader_validator
         self.listeners = set()
@@ -263,6 +263,7 @@ class EventReceiver:
                              "businessOriginVerified": False, "readOnly": True}, status_code=200, headers=headers)
 
     async def notifications(self, request: Request):
+        if not self.reader_validator(request): return JSONResponse({"error": "Private reader authentication required."}, status_code=401)
         settings = self.settings_loader()
         if not settings.configured: return {"receiver": settings.public_status(), "notifications": [], "count": 0, "readOnly": True}
         try:
@@ -272,6 +273,7 @@ class EventReceiver:
         return {"receiver": settings.public_status(), "notifications": records, "count": count, "readOnly": True}
 
     async def stream(self, request: Request):
+        if not self.reader_validator(request): return JSONResponse({"error": "Private reader authentication required."}, status_code=401)
         if not self.settings_loader().configured: return JSONResponse({"error": "Receiver is not configured."}, status_code=409)
         async def updates():
             queue = asyncio.Queue(maxsize=50)
