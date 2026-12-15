@@ -21,7 +21,7 @@ class EventReceiverTests(unittest.TestCase):
     def setUp(self):
         self.directory=tempfile.TemporaryDirectory()
         self.settings=ReceiverSettings(enabled=True,callback_url='https://approved.example.test/webhooks/successfactors',company_id='FIXTURE',username='fixture-publisher',password='synthetic-fixture-password-'+'x'*32,database=Path(self.directory.name)/'inbox.sqlite3')
-        self.receiver=EventReceiver(settings_loader=lambda:self.settings)
+        self.receiver=EventReceiver(settings_loader=lambda:self.settings,reader_validator=lambda request:True)  # Test-only reader.
         app=FastAPI();app.include_router(self.receiver.router)
         self.client=TestClient(app,base_url='http://localhost:8000')
         value=base64.b64encode((self.settings.username+':'+self.settings.password).encode()).decode()
@@ -48,7 +48,7 @@ class EventReceiverTests(unittest.TestCase):
 
     def test_new_receiver_instance_retains_committed_notification(self):
         self.send()
-        replacement=EventReceiver(settings_loader=lambda:self.settings)
+        replacement=EventReceiver(settings_loader=lambda:self.settings,reader_validator=lambda request:True)  # Test-only reader.
         app=FastAPI();app.include_router(replacement.router)
         with TestClient(app) as client:
             result=client.get('/api/event-notifications').json()
@@ -148,6 +148,13 @@ class EventReceiverTests(unittest.TestCase):
         serialized=json.dumps(self.receiver.status())
         self.assertNotIn(self.settings.password,serialized)
         self.assertNotIn(self.settings.username,serialized)
+
+    def test_standalone_router_denies_readers_by_default(self):
+        receiver=EventReceiver(settings_loader=lambda:self.settings)
+        app=FastAPI();app.include_router(receiver.router)
+        with TestClient(app) as client:
+            self.assertEqual(client.get('/api/event-notifications').status_code,401)
+            self.assertEqual(client.get('/api/event-notifications/stream').status_code,401)
 
     def test_static_local_and_sf_urls_are_not_receiver_configuration(self):
         for url in ['http://approved.example.test/webhooks/successfactors','https://localhost:8000/webhooks/successfactors','https://owner.github.io/app','https://space-8000.app.github.dev','https://hcm-example.hr.cloud.sap/login','https://approved.example.test/path?token=secret','https://user:password@approved.example.test/path']:
