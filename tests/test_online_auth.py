@@ -2,6 +2,9 @@
 import os
 import time
 import unittest
+import tempfile
+import base64
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
@@ -12,6 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 from backend.online_auth import COOKIE, OnlineSettings, authorize_online, github_allowed, install_online
+from backend.event_receiver import EventReceiver, ReceiverSettings
 
 
 class OnlineAuthTests(unittest.TestCase):
@@ -29,10 +33,14 @@ class OnlineAuthTests(unittest.TestCase):
         async def sync(): return JSONResponse({'phase':'loading'},status_code=202)
         @app.get('/healthz')
         async def health(): return {'status':'ok'}
+        self.directory=tempfile.TemporaryDirectory()
+        self.receiver_settings=ReceiverSettings(enabled=True,callback_url=self.settings.origin+'/webhooks/successfactors',company_id='FIXTURE',username='fixture-publisher',password='fixture-producer-password-'+'x'*32,database=Path(self.directory.name)/'inbox.sqlite3')
+        self.receiver=EventReceiver(settings_loader=lambda:self.receiver_settings)
+        app.include_router(self.receiver.router)
         self.store=install_online(app,self.settings)
         self.client=TestClient(app,base_url=self.settings.origin,follow_redirects=False)
 
-    def tearDown(self): self.client.close()
+    def tearDown(self): self.client.close();self.directory.cleanup()
 
     def login(self,identifier=123,login='fixture-owner'):
         begin=self.client.get('/auth/login')
@@ -108,6 +116,23 @@ class OnlineAuthTests(unittest.TestCase):
         self.assertFalse(github_allowed({'id':456,'login':'fixture-owner'},self.settings))
         self.assertFalse(github_allowed({'id':'123'},self.settings))
         self.assertFalse(github_allowed({'id':True},self.settings))
+
+    def test_machine_delivery_uses_receiver_auth_not_github_user_auth(self):
+        payload={'eventType':'Job Transfer','employeeId':'fixture-employee','companyId':'FIXTURE'}
+        self.assertEqual(self.client.post('/webhooks/successfactors',json=payload).status_code,401)
+        basic=base64.b64encode((self.receiver_settings.username+':'+self.receiver_settings.password).encode()).decode()
+        response=self.client.post('/webhooks/successfactors',json=payload,headers={'Authorization':'Basic '+basic})
+        self.assertEqual(response.status_code,200)
+        self.assertFalse(response.json()['businessOriginVerified'])
+        self.assertEqual(self.client.get('/api/event-notifications',headers={'Authorization':'Basic '+basic}).status_code,401)
+        self.login()
+        self.assertEqual(self.client.get('/api/event-notifications').json()['count'],1)
+
+    def test_browser_cannot_publish_using_receiver_credentials(self):
+        basic=base64.b64encode((self.receiver_settings.username+':'+self.receiver_settings.password).encode()).decode()
+        payload={'eventType':'Job Transfer','employeeId':'fixture-employee'}
+        response=self.client.post('/webhooks/successfactors',json=payload,headers={'Authorization':'Basic '+basic,'Origin':self.settings.origin})
+        self.assertEqual(response.status_code,403)
 
 
 if __name__=='__main__': unittest.main()
