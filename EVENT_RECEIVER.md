@@ -38,6 +38,10 @@ The dedicated Basic username/password are stored in ignored `backend/.secrets/ev
 
 The approved service must expose `POST /webhooks/successfactors` over authenticated HTTPS. GitHub Pages cannot receive POST delivery, and SuccessFactors cannot reach this computer's localhost. A private Codespaces port protected by GitHub user sign-in also cannot receive SF server delivery. The configured URL does not automatically make the service reachable or create an SF subscription.
 
+The notification view reads the inbox of its own Python backend. Deploying the full authenticated app on the approved host provides a same-origin reader/view. If the approved gateway only receives messages elsewhere, an authenticated reader/relay connection to that gateway must also be configured; a callback URL alone does not connect the local UI to a remote inbox. Event monitoring is independent of employee-profile synchronization, so receiver-only operation can still show notifications while profile access is unavailable.
+
+The receiver router denies readers by default. Embed it only in an authenticated application and provide the private-session/approved-user reader validator. Producer Basic credentials authorize delivery only; they do not authorize reading the inbox or SSE stream.
+
 If TLS terminates at a reverse proxy, configure `FORWARDED_ALLOW_IPS` with the actual trusted proxy addresses so the application sees the verified HTTPS scheme. Do not trust arbitrary forwarded headers. Cleartext delivery on a non-loopback host is rejected.
 
 ## Durability, privacy, and idempotency
