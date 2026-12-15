@@ -12,7 +12,8 @@
     "build:briefing": "node scripts/build-briefing.cjs",
     "build:pdf": "node scripts/build-pdf.cjs",
     "test:briefing": "node tests/briefing.cjs",
-    "test:local-entry": "node tests/local-entry.cjs"
+    "test:local-entry": "node tests/local-entry.cjs",
+    "test:receiver-ui": "node tests/receiver-ui.cjs"
   },
   "devDependencies": {
     "playwright": "^1.58.0"
