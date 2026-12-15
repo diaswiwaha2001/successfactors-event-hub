@@ -197,7 +197,7 @@ if (window.EVENT_HUB_RUNTIME?.mode === 'live') {
       if(generation!==live.loadGeneration)return;
       live.connection=metadata;
       live.phase=live.connection.phase==='ready'?'ready':live.connection.phase==='error'?'error':'loading';
-      if(live.phase==='error'){live.error=live.connection.error||'Employee synchronization failed.';render();return;}
+      if(live.phase==='error'){live.error=live.connection.error||'Employee synchronization failed.';await loadNotifications();render();return;}
       if(live.phase!=='ready'){render();live.poll=setTimeout(loadLiveData,2000);return;}
       const response=await fetch('/api/employees',{credentials:'same-origin',cache:'no-store'});
       if(generation!==live.loadGeneration)return;
