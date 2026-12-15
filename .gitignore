@@ -11,3 +11,4 @@ __pycache__/
 backend/.secrets/
 *.pem
 *.key
+event-inbox.sqlite3*
