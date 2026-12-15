@@ -12,8 +12,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from backend.sf_client import IntegrationError, SuccessFactorsClient, read_config
-from backend.online_auth import OnlineSettings, authorize_online, install_online
+from backend.online_auth import COOKIE as ONLINE_COOKIE, OnlineSettings, authorize_online, install_online, github_allowed
 from backend.codespace_preview import CodespaceSettings, authorize_codespace
+from backend.event_receiver import EventReceiver
 
 ROOT = Path(__file__).resolve().parent.parent
 MODE = os.environ.get("EVENT_HUB_MODE", "local")
@@ -68,6 +69,14 @@ async def lifespan(application):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+online_sessions = None
+def event_reader_valid(request):
+    if ONLINE:
+        identity = online_sessions.get(request.cookies.get(ONLINE_COOKIE, "")).get("identity") if online_sessions else None
+        return github_allowed(identity, ONLINE)
+    return request.cookies.get(COOKIE) == SESSION
+event_receiver = EventReceiver(reader_validator=event_reader_valid)
+app.include_router(event_receiver.router)
 
 
 @app.middleware("http")
@@ -129,7 +138,7 @@ async def connection(request: Request):
         metadata = {"companyId": "Not configured", "apiBaseUrl": "Not configured", "apiUser": "Not configured"}
     return {**metadata, **state, "mode": "live", "readOnly": True, "tokenValid": bool(client and client.token and time.monotonic() < client.token_expiry),
             "eventSubscription": "Not configured", "mdfWriteback": "Disabled", "hosting": "GitHub-authenticated HTTPS workspace" if ONLINE else "Private GitHub Codespaces preview (owner-only port)" if CODESPACE else "Private loopback-only Python preview",
-            "viewer": request.session.get("identity") if ONLINE else None}
+            "viewer": request.session.get("identity") if ONLINE else None, "eventReceiver": event_receiver.status()}
 
 
 @app.get("/api/employees")
@@ -162,7 +171,7 @@ async def health():
 
 
 if ONLINE:
-    install_online(app, ONLINE)
+    online_sessions = install_online(app, ONLINE)
 
 
 @app.get("/{asset}")
@@ -177,5 +186,5 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT" if ONLINE else "SF_PREVIEW_PORT", "8000"))
     print("SuccessFactors Event Hub · GitHub-authenticated online mode" if ONLINE else f"Private Codespaces preview → {CODESPACE.origin}" if CODESPACE else f"Private SuccessFactors Event Hub → http://localhost:{port}")
-    print("Read-only OData · No employee data or tokens are logged or written to disk.")
-    uvicorn.run(app, host="0.0.0.0" if ONLINE or CODESPACE else "127.0.0.1", port=port, access_log=False, log_level="warning")
+    print("Read-only OData · Profile snapshots/tokens stay in memory · Minimized notifications use the private inbox · No payload logging.")
+    uvicorn.run(app, host="0.0.0.0" if ONLINE or CODESPACE else "127.0.0.1", port=port, access_log=False, log_level="warning", forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))
